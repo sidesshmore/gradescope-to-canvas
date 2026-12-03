@@ -36,6 +36,7 @@ The quiz title, settings and publishing are always left to you.
 ## What comes across
 
 - Multiple-choice and select-all questions, with the correct answers and point values.
+- Bold text, which exams often use to mark key columns.
 - Math, as Canvas equations. Code that was typed as math (SQL, in the exam this was built on) becomes a proper code block.
 - Figures, uploaded to a hidden folder in the course files so students can't browse them.
 - Text shared by a whole section, like a scenario or a schema. Canvas has no shared-text block, so you choose whether to repeat it on each question. Short generic instructions are left off by default.

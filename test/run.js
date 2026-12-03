@@ -320,3 +320,28 @@ console.log('manifest tests passed');
   assert.ok(/updated/.test(globalThis.gs2canvasErrors.explain(new Error('Extension context invalidated')).title));
   console.log('resilience tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// bold survives Gradescope -> neutral text -> Canvas HTML (key columns are marked only by bold)
+(() => {
+  require('../extension/lib/tex-code.js'); require('../extension/lib/extract-gradescope.js'); require('../extension/lib/import-canvas.js');
+  const savedNode = global.Node; global.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+  const t = (v) => ({ nodeType: 3, nodeValue: v });
+  const el = (tagName, ...childNodes) => ({ nodeType: 1, tagName, childNodes, classList: { contains: () => false } });
+  const extract = (prompt) => {
+    const preview = { querySelector: () => prompt };
+    const question = { classList: { contains: () => false }, querySelector: (s) => (s.includes('--preview') ? preview : { textContent: s.includes('number') ? 'Q1' : '' }) };
+    const doc = { querySelector: (s) => (s === '.assignmentRubricQuestion' ? question : null), querySelectorAll: () => [question], location: { href: 'https://x/' } };
+    return globalThis.extractGradescopeQuiz(doc).sections[0].prompt;
+  };
+  const text = extract(el('DIV', el('P', el('STRONG', t('XX')), t(' means key')), el('P', t('R('), el('B', t('S')), t(', '), el('STRONG', t(' J ')), t(')'))));
+  assert.strictEqual(text, '[[b]]XX[[/b]] means key\n\nR([[b]]S[[/b]],  [[b]]J[[/b]] )');
+  assert.strictEqual(extract(el('DIV', el('STRONG', el('P', t('one')), el('P', t('two'))))), '[[b]]one[[/b]]\n\n[[b]]two[[/b]]', 'bold never spans paragraphs');
+  assert.strictEqual(extract(el('DIV', t('a'), el('STRONG', t(' ')), t('b'))), 'a b', 'empty bold adds nothing');
+  const quiz = { images: [], sections: [{ number: 'Q1', type: 'multiple_choice', points: 1, prompt: text, choices: [{ text: '[[b]]yes[[/b]] <b>', correct: true }] }] };
+  const out = globalThis.gs2canvas.plan(quiz)[0].question;
+  assert.strictEqual(out.question_text, '<p><strong>XX</strong> means key</p><p>R(<strong>S</strong>,  <strong>J</strong> )</p>');
+  assert.strictEqual(out.answers[0].answer_html, '<p><strong>yes</strong> &lt;b&gt;</p>');
+  assert.strictEqual(out.answers[0].answer_text, 'yes <b>');
+  global.Node = savedNode;
+  console.log('bold tests passed');
+})();

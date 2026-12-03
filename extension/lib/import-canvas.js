@@ -17,17 +17,20 @@
     encodeURIComponent(encodeURIComponent(tex)) + '" alt="LaTeX: ' + escAttr(tex) +
     '" data-equation-content="' + escAttr(tex) + '">';
 
+  // escaped plain text -> HTML: line breaks and the neutral format's bold markers
+  const rich = (s) => esc(s).replace(/\n/g, '<br>').replace(/\[\[b\]\]/g, '<strong>').replace(/\[\[\/b\]\]/g, '</strong>');
+
   function inline(text, imageHtml) {
     const re = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\[\[image:(\d+)\]\]/g;
     let out = '', last = 0, m;
     while ((m = re.exec(text))) {
-      out += esc(text.slice(last, m.index)).replace(/\n/g, '<br>');
+      out += rich(text.slice(last, m.index));
       if (m[1] !== undefined) out += eqImg(m[1]);
       else if (m[2] !== undefined) out += eqImg(m[2]);
       else out += imageHtml(Number(m[3]));
       last = re.lastIndex;
     }
-    return out + esc(text.slice(last)).replace(/\n/g, '<br>');
+    return out + rich(text.slice(last));
   }
 
   // neutral text -> HTML. Code fences are block-level; everything else is <p>.
@@ -45,7 +48,7 @@
   // plain-text twin of toHtml, used for Canvas's answer_text field
   const toPlain = (text) =>
     String(text || '').replace(/```\n?/g, '').replace(/\\\(([\s\S]*?)\\\)/g, '$1').replace(/\\\[([\s\S]*?)\\\]/g, '$1')
-      .replace(/\[\[image:\d+\]\]/g, '').trim();
+      .replace(/\[\[image:\d+\]\]|\[\[\/?b\]\]/g, '').trim();
 
   /**
    * opts.only:     array of question numbers to include (default: all)

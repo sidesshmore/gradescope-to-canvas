@@ -9,9 +9,15 @@
  *   display math  \[ tex \]
  *   images        [[image:N]]   -> quiz.images[N]
  *   code blocks   ```\n...\n```
+ *   bold          [[b]]...[[/b]]   (never spans a paragraph or code block)
  *   paragraphs    separated by a blank line
  */
 (function (root) {
+  // Wrap each paragraph separately and leave code blocks alone, so a marker pair is never split
+  // when the importer turns the text into <p> and <pre> blocks.
+  const bold = (text) => text.split(/(\n{2,}|\n```\n[\s\S]*?\n```\n)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/^(\s*)([\s\S]*?\S)(\s*)$/, '$1[[b]]$2[[/b]]$3'))).join('');
+
   function walk(node, ctx) {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
@@ -39,6 +45,7 @@
     if (tag === 'PRE') return '\n```\n' + el.textContent.replace(/\n+$/, '') + '\n```\n';
     if (tag === 'CODE') return el.parentElement && el.parentElement.tagName === 'PRE' ? '' : '`' + el.textContent + '`';
     const inner = Array.from(el.childNodes).map((c) => walk(c, ctx)).join('');
+    if (tag === 'STRONG' || tag === 'B') return bold(inner);
     if (tag === 'P' || tag === 'DIV' && cls.contains('markdownText-inline--paragraph')) return inner + '\n\n';
     return inner;
   }

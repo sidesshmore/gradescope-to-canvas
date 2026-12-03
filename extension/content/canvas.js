@@ -26,7 +26,8 @@
   const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   // A short generic instruction ("Read each question carefully...") is noise when repeated on
   // every question; a scenario or schema (long, or with a figure) must be repeated.
-  const defaultRepeat = (g) => g.prompt.length >= 120 || /\[\[image:/.test(g.prompt);
+  const plain = (t) => t.replace(/\[\[\/?b\]\]/g, '');
+  const defaultRepeat = (g) => plain(g.prompt).length >= 120 || /\[\[image:/.test(g.prompt);
   const answerLetters = (q) => q.choices.map((c, i) => (c.correct ? 'ABCDEFGHIJ'[i] : '')).filter(Boolean);
   const isOk = (q) => !!q.raw || q.type === 'multiple_choice' || q.type === 'multiple_answers';
   const leavesOf = (quiz) => quiz.sections.flatMap((s) => (s.type === 'group' ? s.children : [s]));
@@ -355,7 +356,7 @@
         h('p', { class: 'muted small' }, 'Canvas has no shared-text block, so text that belongs to a whole section can be copied onto each of its questions.'),
         ...ctxBoxes.map(({ si, g, el }) => h('label', { class: 'opt' }, el, h('span', {},
           h('span', { class: 't' }, (sources.length > 1 ? sources[si].title + ' ' : '') + g.number + (g.title ? ' (' + g.title + ')' : '') + ' on its ' + plural(g.children.length, 'question')),
-          h('span', { class: 'q' }, g.prompt.replace(/\s+/g, ' ')))))) : null,
+          h('span', { class: 'q' }, plain(g.prompt).replace(/\s+/g, ' ')))))) : null,
       h('div', {}, h('div', { class: 'qhead' }, h('h3', {}, 'Questions'), h('span', {}, countEl, ' ',
           h('button', { class: 'linkbtn', type: 'button', onclick: () => { S.edit = !S.edit; S.renaming = null; render(); } }, S.edit ? 'Done editing' : 'Edit order and points'))),
         S.edit ? h('div', { class: 'tools' }, 'Give every selected question ', bulk, ' points ', button('Apply', { onclick: applyBulk })) : null,
